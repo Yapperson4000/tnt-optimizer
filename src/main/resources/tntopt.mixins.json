@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.yapper.tntopt.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PrimedTntMixin",
+    "ServerExplosionMixin",
+    "SynchedEntityDataMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

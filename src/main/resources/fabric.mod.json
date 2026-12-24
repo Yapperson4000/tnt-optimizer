@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "tntopt",
+  "version": "${version}",
+  "name": "TNT Optimizer",
+  "description": "Optimizes the parts of TNT and explosion handling that Lithium does not cover: primed TNT entity ticking, per-tick explosion batching, and explosion packet/particle flooding. Includes a /tntbench command so the numbers can be checked rather than taken on trust.",
+  "authors": [
+    "Claude (for yapperson4000)"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.yapper.tntopt.TntOptimizer"
+    ]
+  },
+  "mixins": [
+    "tntopt.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": ">=26.4",
+    "java": ">=25"
+  },
+  "recommends": {
+    "lithium": "*"
+  }
+}
