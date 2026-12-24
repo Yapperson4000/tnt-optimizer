@@ -47,6 +47,44 @@ enter lies inside that box, because both endpoints do and the region is convex.
   `clear_path_max_volume` makes it **decline** and the original calculation runs.
 
 It never returns a different answer than vanilla would. It either proves `1.0` or steps aside.
+This is not only argued but tested: `verify_clear_path` re-runs the real 64-ray calculation on
+every shortcut hit and logs any disagreement. A 1500 TNT run took the shortcut **537,039 times
+and verified all 537,039 against the real calculation with 0 mismatches**.
+
+#### Getting the bounds right
+
+The first implementation padded the corridor by one block in every direction "to be safe" and
+took the shortcut **0 times out of 1,974,148**. The ray origins are offset by `xOffset` and
+`zOffset`, both in `[0, 0.5)` and both positive, but the Y coordinate is never offset:
+
+```java
+Vec3 from = new Vec3(x + xOffset, y, z + zOffset);
+```
+
+So Y needs no padding, and X and Z need one block only on the upper face. The stray block of Y
+slack was fatal rather than merely wasteful: TNT resting on the ground sits with the bottom of
+its hitbox exactly on a block boundary, so downward slack pulled the solid ground it was standing
+on into the corridor on every single call.
+
+### Measured result
+
+3000 TNT, 100 ticks, deterministic lattice, Lithium present in both, three passes each, one per
+server boot:
+
+| | off | on |
+| --- | --- | --- |
+| total tick time | 19733 / 16680 / 13854 ms | 5724 / 6085 / 6850 ms |
+| mean | 16756 ms | **6220 ms** |
+| worst single tick | 17097 / 13830 / 10061 ms | 2810 / 3133 / 3391 ms |
+| mean | 13663 ms | **3111 ms** |
+
+- **2.69x** less total tick time, **4.39x** off the worst tick.
+- Comparing the best off pass against the worst on pass, the floor is still **2.02x** total and
+  **2.97x** on the worst tick. The two groups do not overlap.
+- In budget terms the worst tick went from 273 ticks of work to 62.
+
+Run-to-run variance on an identical configuration is large, hence three passes; the separation
+between the groups is far wider than the spread within them.
 
 ### Fuse sync suppression (`quiet_fuse`)
 
@@ -61,8 +99,11 @@ still syncs it periodically (`fuse_resync_interval`) and always near detonation
 (`fuse_always_sync_below`), so a client that drifted or joined late converges and the detonation
 flash stays in step.
 
-This only pays when clients are actually tracking the TNT, so it does not show up on a headless
-server with nobody connected.
+This only pays when clients are actually tracking the TNT, so it **does not show up on a headless
+server with nobody connected, and is therefore unmeasured here**. Its basis is structural — one
+entity data packet per primed TNT per tick removed, plus the full position sync dropping back to
+its normal interval — not a number from the benchmark above. The measured speedup in this README
+is attributable to `clear_path` alone.
 
 ## What was tried and cut
 
@@ -106,7 +147,8 @@ individually to bisect a problem.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `clear_path` | `true` | Clear-path short circuit for entity exposure |
-| `clear_path_max_volume` | `1024` | Largest corridor, in blocks, before the check gives up |
+| `clear_path_max_volume` | `4096` | Largest corridor, in blocks, before the check gives up |
+| `verify_clear_path` | `false` | Diagnostic: re-run the real calculation on every hit and compare |
 | `quiet_fuse` | `true` | Stop re-syncing the fuse every tick |
 | `fuse_resync_interval` | `20` | How often the fuse is synced anyway |
 | `fuse_always_sync_below` | `10` | Below this fuse value, always sync |

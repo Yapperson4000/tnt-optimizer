@@ -38,18 +38,67 @@ public final class ClearPath {
 
     private static long accepted;
     private static long rejected;
+    private static long verified;
+    private static long mismatches;
+
+    /** Set while the real calculation is being re-entered for verification. */
+    private static final ThreadLocal<Boolean> BYPASS = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private ClearPath() {
     }
 
+    public static boolean bypassed() {
+        return BYPASS.get();
+    }
+
+    /**
+     * Runs the real calculation and reports any disagreement with the short circuit. Used only
+     * when verify_clear_path is on, to check the exactness claim rather than assert it.
+     */
+    public static void verify(final Vec3 center, final net.minecraft.world.entity.Entity entity) {
+        BYPASS.set(Boolean.TRUE);
+        try {
+            final float real = net.minecraft.world.level.ServerExplosion.getSeenPercent(center, entity);
+            verified++;
+            if (real != 1.0F) {
+                mismatches++;
+                TntOptimizer.LOGGER.error(
+                    "clear path claimed 1.0 but the real calculation returned {} at centre {} for {} at {}",
+                    real,
+                    center,
+                    entity.getType().toString(),
+                    entity.getBoundingBox()
+                );
+            }
+        } finally {
+            BYPASS.set(Boolean.FALSE);
+        }
+    }
+
+    public static long verified() {
+        return verified;
+    }
+
+    public static long mismatches() {
+        return mismatches;
+    }
+
     /** True when the whole corridor is air, so the exposure is provably 1.0. */
     public static boolean isClear(final Level level, final Vec3 center, final AABB bb) {
-        final int x0 = Mth.floor(Math.min(bb.minX, center.x)) - 1;
+        // The sampling grid offsets ray origins by xOffset and zOffset, both in [0, 0.5), and
+        // only in the positive direction, so one block of slack is needed on the upper X and Z
+        // faces and nowhere else. In particular the Y coordinate is never offset:
+        //     Vec3 from = new Vec3(x + xOffset, y, z + zOffset)
+        // so padding Y was wrong. It also happened to be fatal, because TNT resting on the
+        // ground sits with its box bottom exactly on the block boundary, and a block of Y slack
+        // pulled the solid ground underneath into the corridor every single time. That is why
+        // the first run took the shortcut 0 times out of 1974148.
+        final int x0 = Mth.floor(Math.min(bb.minX, center.x));
         final int x1 = Mth.floor(Math.max(bb.maxX, center.x)) + 1;
-        final int z0 = Mth.floor(Math.min(bb.minZ, center.z)) - 1;
+        final int z0 = Mth.floor(Math.min(bb.minZ, center.z));
         final int z1 = Mth.floor(Math.max(bb.maxZ, center.z)) + 1;
-        int y0 = Mth.floor(Math.min(bb.minY, center.y)) - 1;
-        int y1 = Mth.floor(Math.max(bb.maxY, center.y)) + 1;
+        int y0 = Mth.floor(Math.min(bb.minY, center.y));
+        int y1 = Mth.floor(Math.max(bb.maxY, center.y));
 
         // Anything above or below the world is air, so the region only has to be checked
         // where the world actually exists.
@@ -129,5 +178,7 @@ public final class ClearPath {
     public static void resetStats() {
         accepted = 0;
         rejected = 0;
+        verified = 0;
+        mismatches = 0;
     }
 }

@@ -148,14 +148,16 @@ public final class Benchmark {
 
         final String report = String.format(
             Locale.ROOT,
-            "TNT %d | ticks %d | total %.0f ms | avg %.2f ms | worst %.1f ms | clear path %d taken / %d declined",
+            "TNT %d | ticks %d | total %.0f ms | avg %.2f ms | worst %.1f ms | clear path %d taken / %d declined | verified %d, mismatches %d",
             spawned,
             ticksMeasured,
             totalMs,
             avgMs,
             worstMs,
             ClearPath.accepted(),
-            ClearPath.rejected()
+            ClearPath.rejected(),
+            ClearPath.verified(),
+            ClearPath.mismatches()
         );
 
         TntOptimizer.LOGGER.info(report);

@@ -24,11 +24,17 @@ public abstract class ServerExplosionMixin {
         final Entity entity,
         final CallbackInfoReturnable<Float> cir
     ) {
-        if (!Config.clearPath) {
+        if (!Config.clearPath || ClearPath.bypassed()) {
             return;
         }
-        if (ClearPath.isClear(entity.level(), center, entity.getBoundingBox())) {
-            cir.setReturnValue(1.0F);
+        if (!ClearPath.isClear(entity.level(), center, entity.getBoundingBox())) {
+            return;
         }
+        if (Config.verifyClearPath) {
+            // Re-enter the real calculation with the short circuit disabled and compare.
+            // Only for checking the mod; it is slower than doing nothing at all.
+            ClearPath.verify(center, entity);
+        }
+        cir.setReturnValue(1.0F);
     }
 }
