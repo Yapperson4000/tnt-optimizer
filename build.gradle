@@ -47,3 +47,7 @@ java {
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
+
+jar {
+    from 'LICENSE'
+}

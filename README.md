@@ -6,6 +6,12 @@ actually found rather than at what is commonly assumed to be slow.
 It is built to sit **on top of Lithium**, not to replace it. Everything Lithium already does is
 left alone.
 
+## Install
+
+Needs Minecraft 26.4 or newer, Fabric Loader 0.20.0 or newer, Fabric API and Java 25. Put the jar in
+the `mods` folder, next to Lithium if you use it. Explosions run on the server, so on multiplayer it
+belongs on the server. It was built and measured on 26.4.1.
+
 ## What the profiler found
 
 A 3000 TNT detonation on a dedicated server with Lithium, recorded with Java Flight Recorder
@@ -100,9 +106,9 @@ still syncs it periodically (`fuse_resync_interval`) and always near detonation
 flash stays in step.
 
 This only pays when clients are actually tracking the TNT, so it **does not show up on a headless
-server with nobody connected, and is therefore unmeasured here**. Its basis is structural — one
+server with nobody connected, and is therefore unmeasured here**. Its basis is structural â€” one
 entity data packet per primed TNT per tick removed, plus the full position sync dropping back to
-its normal interval — not a number from the benchmark above. The measured speedup in this README
+its normal interval â€” not a number from the benchmark above. The measured speedup in this README
 is attributable to `clear_path` alone.
 
 ## What was tried and cut
@@ -172,4 +178,8 @@ rather than raw Brigadier ones.
 gradle build
 ```
 
-Needs JDK 25. Output: `build/libs/tntopt-1.0.0.jar`.
+Needs JDK 25 and Gradle 9 (built with 9.9.4). Output: `build/libs/tntopt-1.0.0.jar`.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
